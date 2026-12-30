@@ -1,0 +1,11 @@
+@startuml
+actor Entrada
+component "Especificação Flex\n(cc.02.pratica.lex.l)" as Spec
+component "Gerador Flex" as Flex
+component "C compilado\n(lexer)" as Lexer
+component "Saída de tokens" as Output
+Entrada --> Lexer : stdin
+Spec --> Flex
+Flex --> Lexer : gera C
+Lexer --> Output : stdout
+@enduml

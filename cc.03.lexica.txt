@@ -1,0 +1,4568 @@
+An´alise L´exica
+Prof. Hamilton Jos´e Brumatto
+CIC - UESC
+4 de setembro de 2025
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+1 / 96
+
+1 An´alise L´exica An´alise Tokens
+2 Express~ao Regular Especifica¸ca~o Linguagem Regular Reconhecimento de Tokens
+3 Lex Uso do Lex Estrutura do Lex Usando Lex
+4 Auto^matos Finitos DFA & NFA Equival^encia AFN e AFD Regex p/ NFA Analisador Gerado Padr~ao definido
+5 Otimiza¸ca~o AFD direto de Regex Minimizando AFD
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+2 / 96
+
+An´alise L´exica
+
+An´alise L´exica Ana´lise
+
+A primeira fase de um compilador ´e ler a entrada (caracteres) e agrup´a-la em lexemas.
+
+O fluxo de tokens ´e entregue, ent~ao ao derivador (parser ) para a an´alise sint´atica. O analisador l´exico tem tamb´em um papel na constru¸c~ao da tabela de s´imbolos:
+Ao encontrar um identificador o analisador precisa informar `a tabela de s´imbolos sobre o identificador. Muitas vezes a informa¸c~ao do tipo do identificador tamb´em ´e uma informa¸c~ao para a tabela de s´imbolos.
+Outras tarefas tamb´em cabem ao analisador l´exico:
+Eliminar espa¸cos em brancos e coment´arios. Se houver um pr´e-processador, tamb´em o analisador l´exico realiza ou chama este procedimento, a exemplo: expandir macros.
+
+O analisador pode ser composto de duas partes, a primeira so´ para limpar (compactar espa¸cos e eliminar coment´arios), e outro para criar o fluxo de tokens.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+3 / 96
+
+An´alise L´exica
+
+An´alise L´exica Ana´lise
+
+C´odigo Fonte
+
+Analisador
+
+token
+
+L´exico
+
+getNextToken
+
+Derivador p/Analisador (Parser) Sem^antico
+
+Tabela de S´imbolos
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+4 / 96
+
+An´alise L´exica Tokens
+An´alise L´exica vs Derivador
+A separa¸c~ao do compilador em analisador l´exico e derivador sint´atico se d´a por v´arios motivos:
+1 Um token ´e uma tupla consistindo a um nome de token e um atributo de valor opcional. O nome do token ´e um s´imbolo abstrato representando o tipo de unidade l´exica (palavra chave, operador, id, ...). O nome do token ´e a entrada usada pelo derivador.
+2 Um padr~ao ´e um padr~ao para a forma como os lexemas em um token pode ter. Este padr~ao pode ser uma sequ^encia de caracteres que forma uma palavra chave, ou mesmo uma sequ^encia mais complexa que pode representar um identificador.
+3 Um lexema ´e uma sequ^encia de caracteres no co´digo fonte que segue um padr~ao para o token e ´e identificado como uma inst^ancia de token.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+5 / 96
+
+Ana´lise L´exica Tokens
+Exemplo de Tokens
+Alguns tokens t´ipicos da maiora das linguagens de programa¸c~ao:
+
+Token if else rel id
+number literal
+
+Descric¸a~o Informal caracteres i, f caracteres e, l, s, e < ou <= ou >= ou == ou != letra, seguida por d´igitos e letras qualquer constante num´erica qualquer coisa, exceto ", cercado por "'s
+
+Alguns Lexemas if else <=, != pi, placar, F1
+3.14159, 0, 6.02e23 "alo^ mundo"
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+6 / 96
+
+Tokens
+
+Ana´lise L´exica Tokens
+
+Os tokens representam entidades elementares para o derivador, um
+
+token pode representar mais de um tipo de informa¸c~ao. E´ necess´ario adicionar um atributo ao token, indicando informa¸co~es
+
+extras sobre o token
+
+O derivador pode precisar desta informa¸c~ao para a ´arvore sint´atica,
+
+como em opera¸c~oes, pois existem preced^encia sobre operadores.
+
+At´e mesmo para o analisador sem^antico, e exemplo do tipo de um
+
+identificador ou nu´mero.
+
+Exemplo: p = 2*pi*r; 
+
+<id,ponteiro para entrada "p" na tabela de s´imbolos>
+
+<assign>
+
+<num, int valor 2>
+
+<op,*>
+
+<id,ponteiro para entrada "pi" na tabela de s´imbolos>
+
+<op,*>
+
+<id,ponteiro para entrada "r" na tabela de s´imbolos>
+
+<;>
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+7 / 96
+
+Ana´lise L´exica Tokens
+Tratamento de Erros
+E´ dif´icil para o analisador l´exico identificar algum tipo de erro. Por exemplo se houver uma troca de letras e aparecer "fi" ao inv´es de "if" o analisador ir´a reconhec^e-lo como um token id ao inv´es de fi. Os erros podem acontecer se o analisador n~ao conseguir encontrar nenhuma entrada correspondente a algum prefixo. Por exemplo falta fechar " antes da mudan¸ca de linha. Uma op¸c~ao ´e tentar recuperar um caracter (geralmente o erro envolve um caracter errado):
+1 Remover um caracter do restante da entrada. 2 Inserir um caracter antes do restante da entrada. 3 Trocar um caracter por outro. 4 Trocar dois caracteres adjacentes. Qualquer outra abordagem ´e muito custosa.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+8 / 96
+
+Ana´lise L´exica Tokens
+Buffers de Entrada
+
+A principal abordagem na leitura ´e o tratamento com 2 buffers usados
+
+de forma alternante.
+
+Usa-se buffers de tamanho padr~ao, normalmente o tamanho do bloco
+
+em um disco: 4096 bytes.
+
+Assim cada comando de leitura l^e 4096 caracteres. Se menos que isto
+
+houver no arquivo ent~ao se insere um EOF no buffer.
+
+S~ao usados dois ponteiros na leitura:
+
+lexemeBegin, marca o in´icio do lexema corrente que o scanner est´a
+
+tentando formar.
+
+forward, marca at´e onde est´a sendo montado o lexema. Se o final for
+
+um caractere que n~ao pertence ao lexema, o forward volta um caracter
+
+para marcar o final do lexema.
+
+Buffer 1
+
+Buffer 2
+
+i f(a>=b) f(a);
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+forward lexemeBegin
+L´exica
+
+4 de setembro de 2025
+
+9 / 96
+
+Sentinelas
+
+Ana´lise L´exica Tokens
+
+Ao percorrer o buffer ´e preciso verificar se est´a no final do buffer, para carregar o outro buffer e avan¸car o forward para o pro´ximo buffer.
+
+Tamb´em ´e preciso ler o caracter.
+
+Uma op¸c~ao ´e inserir um sentinela no final dos buffers para indicar que precisa carregar o pro´ximo.
+
+A figura abaixo retoma o exemplo anterior com os sentinelas.
+
+Buffer 1
+
+Buffer 2
+
+i f ( a > eof = b ) f ( a ) ; eof
+
+forward lexemeBegin
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+10 / 96
+
+Ana´lise L´exica Tokens
+Leitura dos Buffers
+
+switch (*forward++) { case eof: if(forward esta´ no final do primeiro buffer) { recarregar segundo buffer; forward = come¸co segundo buffer; } else if(forward est´a no final do segundo buffer) { recarregar primeiro buffer; forward = come¸co primeiro buffer; } else /* eof esta´ no meio do buffer, final da entrada */ terminar a an´alise l´exica; break; Casos para outros caracteres
+}
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+11 / 96
+
+Expressa~o Regular Especifica¸ca~o
+Especifica¸c~ao dos Tokens
+
+Uma ferramenta poderosa para especificar padr~oes para os tokens ´e a Express~ao Regular.
+Uma express~ao regular ´e uma cadeia de padr~oes que representam uma linguagem.
+Apesar de Linguagens regulares n~ao abordar todos tipos de linguagens, ainda assim s~ao suficiente para definir uma especifica¸c~ao para os tokens. E´ poss´ivel, a partir da especifica¸c~ao, gerar um analisador l´exico para o compilador.
+Ja existem ferramentas, uma delas ´e o Lex/Flex, analisadores l´exicos para Unix e Linux.
+O analisador l^e um arquivo de especifica¸c~ao e gera um programa (neste caso em C) para realizar o scan l´exico e gerar os tokens do c´odigo fonte.
+Outros: TPly, TPLex/Yacc gera um scanner em Pascal; JavaCC gera um em Java e Flex++ ou Flexx gera para C++.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+12 / 96
+
+Express~ao Regular Linguagem Regular
+Defini¸c~ao Formal
+
+R ´e uma express~ao regular se R for: 1 a para algum a no alfabeto . 2 3 4 R1  R2, ou R1|R2, onde R1 e R2 s~ao expresso~es regulares. 5 R1  R2, ou R1R2, onde R1 e R2 s~ao expresso~es regulares. 6 R, onde R ´e uma express~ao regular. 7 (R), ´e express~ao regular (podemos acrescentar par^enteses delimitando a express~ao que n~ao altera a linguagem)
+
+Os dois primeiros representam as linguagens {a} e {} respectivamente. No terceiro, ´e a linguagem vazia. Nos demais temos as operac¸o~es regulares. Observe que {} e  s~ao coisas distintas, a primeira representa a linguagem com a cadeia vazia, e a segunda uma linguagem sem nenhuma cadeia.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+13 / 96
+
+Express~ao Regular Linguagem Regular
+Constru¸c~ao de Express~oes
+Existe uma rela¸c~ao de preced^encia, primeiro a opera¸c~ao estrela (Kleene): , a segunda a opera¸c~ao de concatena¸c~ao:  e a terceira a de uni~ao: . Quando a ordem prevalece pode-se omitir par^entesis, caso contr´ario a preced^encia se d´a por opera¸co~es entre par^entesis. A express~ao a representa uma cadeia com nenhum, um ou mais caracteres a. Por conveni^encia para representar uma cadeia que aceita ao menos 1 caracter a: aa pode ser representada como: a+. A opera¸c~ao estrela:  sempre inclui a cadeia vazia, ent~ao  = {} Situa¸co~es especiais nas opera¸co~es: R   = R; R   = ; R   = R; R   ´e uma linguagem que passa a incluir a cadeia vazia caso L(R) n~ao a inclu´isse.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+14 / 96
+
+Express~ao Regular Linguagem Regular
+Leis sobre operadores regulares
+
+Lei
+r |s = s|r r |(s|t) = (r |s)|t
+r (st) = (rs)t r (s|t) = rs|rt; (s|t)r = sr |tr
+r = r  = r r  = (r |)
+r  = r 
+
+Descric¸a~o | ´e comutativo. | ´e associativo Concatena¸c~ao ´e associativa Concatena¸c~ao distribui em rela¸c~ao a |  ´e a identidade para concatena¸c~ao  est´a garantido no fechamento Kleene  ´e idempotente
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+15 / 96
+
+Express~ao Regular Linguagem Regular
+Algumas express~oes
+
+1 010 = {w |w cont´em um u´nico 1} 2 1 = {w |w cont´em pelo menos um 1} 3 001 = {w |w cont´em a cadeia 001 como subcadeia} 4 1(01+) = {w | todo 0 em w ´e seguido por pelo menos um 1} 5 () = {w |w tem comprimento par}
+6 (01  10) = {01, 10} 7 001101 = {w |w come¸ca e termina com o mesmo s´imbolo} 8 (0  )1 = 01  1
+9 (0  )(1  ) = {, 0, 1, 01}
+10 Seja o alfabeto D = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9} e  = {+, -, .}  D, a express~ao: (+  -  )(D+  D+.D  D.D+) representa qualquer cadeia conhecida por nu´meros de ponto flutuante ou inteiro, com ou sem sinal: 72, 3.14159, +7, -.01, 2.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+16 / 96
+
+Expressa~o Regular Linguagem Regular
+Defini¸c~ao Regular
+
+Vamos supor que queremos definir um identificador, podemos descrever como:
+id  letra (letra |digito)
+O significado acima ´e que um id come¸ca por uma letra e em seguida por um conjunto de 0 ou mais letras e d´igitos.
+Tamb´em ´e necess´ario especificar o que ´e letra e digito
+Podemos nos referir a di um defini¸c~ao regular, de forma que di / : d1  r1 d2  r2 ··· dn  rn
+ri ´e uma express~ao regular sobre o alfabeto   {d1, d2, . . . , di-1} letra  A|B| · · · |Z |a|b| · · · |z| digito  0|1| · · · |9 id  letra(letra |digito)
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+17 / 96
+
+Expressa~o Regular Linguagem Regular
+Extens~oes para Express~oe Regulares
+Uma ou mais inst^ancias : Tal qual o fecho de Kleene, ou opera¸c~ao estrela, representa 0 ou mais inst^ancias, o sufixo operador + representa uma ou mais inst^ancia: (r )+ = rr  = r r , r  = r +|. O operador + tem a mesma preced^encia e associatividade que .
+Zero ou uma inst^ancia : O sufixo ? signififica 0 ou uma ocorr^encia: r ? = r |. O operador ? tem a mesma preced^encia e associatividade que + e 
+Classes de caracteres : Uma express~ao regular do tipo a1|a2| · · · |an onde ai   pode ser substitu´ida por [a1a2 · · · an]. Em especial, se for uma sequ^encia consecutiva de letras ou d´igito podemos substituir por [a1 - an]. Ex: a|b|c = [abc] = [a - c].
+digit  [0 - 9] digits  digit+ number  digits(. digits)? ( E [+-]? digits )?
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+18 / 96
+
+Expressa~o Regular Reconhecimento de Tokens
+Reconhecimento de Tokens
+
+Vamos definir como identificar os tokens presentes no co´digo fonte. Vamos tomar como partida a seguinte gram´atica e regra para os tokens (ws = white space):
+Grama´tica
+stmt  if expr then stmt | if expr then stmt else stmt |
+expr  term relop term | term
+term  id | number
+Definic¸a~o regular de tokens
+digit  [0-9] digits  digit+ number  digits(.digits)?(E[+-]?digits)? letter  [A-Za-z ]
+id  letter (letter |digit) if  if then  then else  else relop  < | > | <= | >= | = | <> ws  (blank | tab | newline)+
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+19 / 96
+
+Expressa~o Regular Reconhecimento de Tokens
+Reconhecimento de Tokens
+
+O objetivo ´e construir a sequ^encia de tokens, com e sem atributos conforme a tabela abaixo:
+
+Lexemas Qualquer ws
+if then else Qualquer id Qualquer number
+< <= = <> > >=
+
+Nome Token - if
+then else id number relop relop relop relop relop relop
+
+Valor Atributo - - - -
+Ponteiro entrada TS Ponteiro entrada TS
+LT LE EQ NE GT GE
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+20 / 96
+
+Express~ao Regular Reconhecimento de Tokens
+Diagramas de Transi¸c~ao
+
+Vamos utilizar para "reconhecer" um padr~ao de token um modelo de
+
+diagramas de estados e transi¸c~oes
+
+Cada estado representa uma situa¸c~ao apo´s a leitura de uma
+
+determinada entrada na busca de um lexema.
+
+Um estado especial: final indica que um lexema foi corretamente
+
+interpretado.
+
+As transi¸co~es, "arcos" entre os estados representam um s´imbolo, ou conjunto de s´imbolos, que podem levar de um estado a outro.
+
+Vamos considerar um modelo determin´istico, ou seja sempre que um mesmo s´imbolo for lido a partir de um estado a transi¸c~ao sempre
+
+ocorrer´a para um mesmo estado, e n~ao outro.
+
+Em especial em um estado final, se houver um s´imbolo "" pro´ximo ao estado significa que o ponteiro de forward precisa recuar o u´ltimo
+
+s´imbolo lido.
+
+Sempre h´a um estado inicial onde come¸ca, do nada, as transi¸co~es e
+
+leituras.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+21 / 96
+
+Expressa~o Regular Reconhecimento de Tokens
+Diagramas de Transi¸c~ao para ws e token relop
+
+delim
+
+22 delim
+
+23 outro
+
+* 24
+
+In´icio 0
+
+<
+
+1
+
+=
+
+2 return(relop,LE)
+
+>=
+
+> outro
+
+3 return(relop,NE) *
+4 return(relop,LT)
+
+5 return(relop,EQ)
+
+6
+
+=
+
+outro
+
+7 return(relop,GE) *
+8 return(relop,GT)
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+22 / 96
+
+Express~ao Regular Reconhecimento de Tokens
+Diagramas de Transi¸c~ao para id e number
+Poder´iamos para cada palavra reservada fazer um diagrama pro´prio, mas ´e mais f´acil j´a incluir as palavras reservadas como tokens na tabela de s´imbolos.
+letter |digit
+
+In´icio 9 letter
+
+10 outro
+
+* 11 return(getToken(),setTS())
+
+digit
+
+digit
+
+digit
+
+In´icio 12 digit 13 .
+
+digit
+
+14
+
+15
+
+E
+
++|- 16
+
+digit 17
+
+18 outro
+
+* 19
+
+outro
+
+E * 20
+
+outro
+
+*
+
+21
+
+digit
+
+return(number,setTS())
+
+return(number,setTS()) return(number,setTS())
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+23 / 96
+
+Express~ao Regular Reconhecimento de Tokens
+Codificando o Diagrama
+
+token *getRelop() { token *t = new relop(); bool found = false; while(!found){ switch(estado) { case 0: c = nextChar(); if( c == '<') state = 1; else if( c == '=') state = 5; else if( c == '>') state = 6; else fail(); break; case 1: ... ... case 8: voltar(); t->attribute = GT; return t; } found=true; } return t;
+}
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+24 / 96
+
+Express~ao Regular Reconhecimento de Tokens
+Integrando os v´arios diagramas
+
+Podemos realizar a busca do token para cada diagrama em sequ^encia, ent~ao a fun¸c~ao fail() iria resetar o ponteiro forward para o in´icio em um novo token.
+
+O m´etodo acima poderia ser usado para diagramas individuais para as palavras reservadas, assim, tentar´iamos cada palavra antes de tentar ID, para diferenciar por exemplo: then de "thenextgeneration".
+
+Poder´iamos rodar em paralelo os v´arios diagramas, sendo que h´a a necessidade de um ponto de integra¸c~ao (join) dando prefer^encia ao token de maior tamanho, por exemplo, poder´iamos encontrar o token op para "-", mas tamb´em o token ind para "->", neste caso o u´ltimo seria o efetivo.
+
+O m´etodo mais efetivo ´e realmente integrar todos os diagramas em um so´. Neste caso os estados 0, 9, 12 e 22 seriam o mesmo. Isto pode ser um pouco problem´atico justamente no exemplo dado no item anterior, a´i n~ao seriam ligados pelo come¸co mas em um estado intermedi´ario.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+25 / 96
+
+Lex Uso do Lex
+Gerador de Analisador L´exico: LEX
+Existem algumas ferramentas que realizam a an´alise l´exica Uma delas ´e o LEX, mais recente como FLEX ou FLEX++. (F de fast) A ferramenta gera um c´odigo C (C++ para flex++) de um analisador l´exico dada a especifica¸c~ao dos tokens. A ferramenta basicamente substitui um padr~ao por outro. O arquivo de entrada determina as substitui¸co~es necess´arias. A ferramenta gera um programa para realizar tais substitui¸co~es. Normalmente a sa´ida gerada ´e "lex.yy.c"
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+26 / 96
+
+Lex Uso do Lex
+Greador de Analisador L´exico: LEX
+
+C´odigo Fonte Lex lex.l
+
+Compilador Lex
+
+lex.yy.c
+
+lex.yy.c
+
+Compilador C
+
+a.out
+
+C´odigo Fonte
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+a.out
+L´exica
+
+Sequ^encia de Tokens
+
+4 de setembro de 2025
+
+27 / 96
+
+Lex Estrutura do Lex
+Estrutura de um Programa Lex
+O c´odigo Lex tem as seguintes partes:
+%{ se¸ca~o de definic¸~oes }%
+
+%% regras de traduc¸a~o %%
+
+func¸o~es auxiliares
+Na se¸c~ao de defini¸c~oes declara-se vari´aveis, constantes e outras. Tudo entre %{ }% ´e copiado diretamente ao co´digo .c As regras de tradu¸c~ao equivalem padr~oes de expresso~es regulares:
+Padr~ao { Ac¸~ao }
+
+As fun¸co~es s~ao elementos para uso com as a¸c~oes, quando necess´ario.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+28 / 96
+
+Lex Estrutura do Lex
+Integra¸c~ao com o derivador (parser)
+O analisador l´exico criado pelo LEX/FLEX trabalha em conjunto com o derivador. Quando chamado pelo derivador o analisador l´exico come¸ca a ler o restante da entrada. Ao encontrar o maior prefixo que gera um token de acordo com as regras de tradu¸c~ao, ele executa a a¸c~ao relacionada `a regra. Tipicamente a a¸c~ao ´e entregar o token ao derivador, mas a exemplo de espa¸cos em brancos, pode descartar e buscar novo token. O analisador l´exico retorna um valor u´nico, o nome do token, mas tamb´em, atrav´es de uma vari´avel inteira compartilhada: yylval s~ao passadas informa¸co~es adicionais sobre o lexema, bem como yytext um ponteiro para sequ^encia de caracteres de tamanho yyleng. Se dois padr~oes coincidirem ser´a tomada a a¸c~ao do primeiro listado.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+29 / 96
+
+Usando o Lex
+
+Lex Usando Lex
+
+Primeira parte, se¸c~ao de defini¸c~oes, declaramos algo que usaremos em um programa que iremos rodar usando o padr~ao lex. Por exemplo:
+Se queremos que o analisador imprima seus resultados (ao inv´es de passar para o derivador) precisamos incluir: #include<stdio.h> Se queremos registrar o nu´mero da linha que estamos escaneando na entrada precisamos definir uma vari´avel: int linha;
+O que aparece nesta se¸c~ao ser´a escrito diretamente no arquivo ".c"
+gerado pelo lex para ser compilado pelo compilador C.
+
+lexico.l
+
+%{ #define LT 256 #define LE 257 ... EQ, NE, GT, GE, IF, THEN, ELSE, ID, NUMBER, RELOP, ... #define SYM 268 #include<stdio.h> #include<math.h> int linha = 0; int in; double dn; %}
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+30 / 96
+
+Usando o Lex
+
+Lex Usando Lex
+
+Na segunda parte temos as Regras de Tradu¸c~ao entre %% e %%.
+Antes de iniciar as regras, podemos criar algumas defini¸c~oes regulares
+Nas regras, uma express~ao regular leva a uma a¸c~ao a ser feita.
+Em qualquer ponto, podemos usar coment´arios: "/* ... */" que ser~ao tratados como coment´arios no c´odigo em C, tamb´em.
+N~ao iremos nos aprofundar completamente na descri¸c~ao do Gerador LEX/FLEX, mas por exemplo: podemos indicar o nome que queremos para o arquivo ".c" ao inv´es de simplesmente "lex.yy.c"
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+31 / 96
+
+Usando o Lex
+
+Lex Usando Lex
+
+lexico.l %option outfile="lexico.c"
+
+/* Definic¸o~es Regulares */
+
+digit inum fnum letter id ws sym
+
+[0-9] digit+ inum(\.inum)? [a-zA-Z ] letter(letter|digit)* [ \t] [\=\;\{\}\(\)]
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+32 / 96
+
+Usando o Lex
+
+Lex Usando Lex
+
+lexico.l
+%%
+
+{ws} {/* na~o faz nada */}
+
+"\n" {linha++;}
+
+if
+
+{return(IF);}
+
+then {return(THEN);}
+
+else {return(ELSE);}
+
+{id} {return(ID);}
+
+{inum} {dn = 0; in = atoi(yytext); return(NUMBER);}
+
+{fnum} {dn = atof(yytext); return(NUMBER);}
+
+"<"
+
+{in = LT; return(RELOP);}
+
+"<=" {in = LE; return(RELOP);}
+
+"==" {in = EQ; return(RELOP);}
+
+"<>" {in = NE; return(RELOP);}
+
+">" {in = GT; return(RELOP);}
+
+">=" {in = GE; return(RELOP);}
+
+{sym} {in = (int) yytext[0]; return(SYM);}
+
+.
+
+{return(0);}
+
+%%
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+33 / 96
+
+Usando o Lex
+
+Lex Usando Lex
+
+Se¸c~ao das fun¸co~es auxiliares Aqui incluimos co´digos na linguagem (c) que passamos para o arquivo gerado ".c" Normalmente ao compilar o arquivo ".c" geramos um objeto, que poderemos ligar ao nosso derivador. Assim toda a informa¸c~ao ´e tratada pelo derivador. Aqui, como exemplo vamos colocar uma fun¸c~ao principal que ir´a imprimir os resultados do analisador. Ou seja, vamos fazer uma fun¸c~ao principal que imprima os "tokens" Precisamos definir o yywrap(); mesmo que vazio. O co´digo final, bem como o gerado em ".c" acompanha os slides da aula.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+34 / 96
+
+Usando o Lex
+
+Lex Usando Lex
+
+lexico.l
+int yywrap() {}
+int main(int argc, char **args) { FILE *input; int res; argc--; args++; input = fopen(args[0],"r"); yyin = input; do { res = yylex(); printf("<%d",res); if(res == NUMBER) { if(dn==0) printf(",%d>\n", in); else printf(",%lf>\n", dn); } else if(res == ID) printf(",%s>\n",yytext); else if(res == IF || res == THEN || res == ELSE) printf(">\n"); else if(res) printf(",%d>\n",in); } while(res != 0); return 0;
+}
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+35 / 96
+
+Aut^omatos Finitos DFA & NFA
+Aut^omatos Finitos
+Os diagramas de transi¸c~ao que vimos para o reconhecimento dos tokens nada s~ao al´em do que aut^omatos finitos. Os aut^omatos finitos simplesmente seguem uma cadeia e respondem no final "Sim" ou "Na~o" se a cadeia seguiu a regra de forma¸c~ao esperada, ou seja, a express~ao regular. Os aut^omatos s~ao representados por estados e transi¸co~es. Ele parte de um estado inicial e a cada s´imbolo que l^e da cadeia pode sofrer uma transi¸ca~o para o mesmo e outro estado. Se no final da cadeia atingir um estado de aceita¸c~ao ent~ao a cadeia ´e aceita. Os aut^omatos finitos s~ao constru´idos de duas formas, embora sejam equivalentes no poder de descrever uma linguagem
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+36 / 96
+
+Aut^omatos Finitos DFA & NFA
+Aut^omatos Finitos
+DFA - Aut^omatos Finitos Determin´isticos: Cada estado tem uma e so´ uma transi¸c~ao para cada s´imbolo do alfabeto. Durante a leitura da cadeia o aut^omato sempre estar´a em um u´nico estado por vez.
+NFA - Auto^matos Finitos N~ao Determin´isticos: N~ao h´a restri¸co~es sobre as transi¸co~es, pode haver mais de uma para o mesmo s´imbolo, ou at´e mesmo nenhuma. Tamb´em ´e poss´ivel ter transi¸c~ao para cadeias vazias. Durante a leitura da cadeia o aut^omato pode estar em um, v´arios ou at´e mesmo nenhum estado.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+37 / 96
+
+Aut^omatos Finitos DFA & NFA
+Defini¸c~ao Formal de AFD
+Colocando de forma mais precisa, podemos identificar os elementos que definem o aut^omato. Descrevendo completamente os elementos, podemos indicar qualquer aut^omato. S~ao 5 os elementos que formam um aut^omato, ou seja ele pode ser descrito por uma 5-upla (Q, , , q0, F ), onde.
+Q, ´e o conjunto de estados do aut^omato. , o alfabeto que define as transi¸co~es entre os estados.  : Q ×   Q, ´e a fun¸c~ao de transi¸c~ao. q0  Q, ´e o estado inicial. F  Q, ´e o conjunto de estados de aceita¸c~ao.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+38 / 96
+
+M1
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente: Q   q0 F
+
+0 q1
+
+1 1 q2
+
+0 q3
+0, 1
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+39 / 96
+
+M1
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente: Q: {q1, q2, q3}   q0 F
+
+0 q1
+
+1 1 q2
+
+0 q3
+0, 1
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+39 / 96
+
+M1
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente: Q: {q1, q2, q3} : {0, 1}  q0 F
+
+0 q1
+
+1 1 q2
+
+0 q3
+0, 1
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+39 / 96
+
+M1
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente:
+
+Q: {q1, q2, q3}
+
+: {0, 1}
+
+01
+
+:
+
+q1 q2
+
+q1 q3
+
+q2 q2
+
+q3 q2 q2
+
+q0
+
+F
+
+0 q1
+
+1 1 q2
+
+0 q3
+0, 1
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+39 / 96
+
+M1
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente:
+
+Q: {q1, q2, q3}
+
+: {0, 1}
+
+01
+
+:
+
+q1 q2
+
+q1 q3
+
+q2 q2
+
+q3 q2 q2
+
+q0: q1
+
+F
+
+0 q1
+
+1 1 q2
+
+0 q3
+0, 1
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+39 / 96
+
+M1
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente:
+
+Q: {q1, q2, q3}
+
+: {0, 1}
+
+01
+
+:
+
+q1 q2
+
+q1 q3
+
+q2 q2
+
+q3 q2 q2
+
+q0: q1
+
+F : {q2}
+
+0 q1
+
+1 1 q2
+
+0 q3
+0, 1
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+39 / 96
+
+M1
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente:
+
+Q: {q1, q2, q3}
+
+: {0, 1}
+
+01
+
+:
+
+q1 q2
+
+q1 q3
+
+q2 q2
+
+q3 q2 q2
+
+q0: q1
+
+0 q1
+
+1 1 q2
+
+0 q3
+0, 1
+
+F : {q2}
+
+Qual a linguagem que este aut^omato reconhece?
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+39 / 96
+
+M1
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente:
+
+Q: {q1, q2, q3}
+
+: {0, 1}
+
+01
+
+:
+
+q1 q2
+
+q1 q3
+
+q2 q2
+
+q3 q2 q2
+
+q0: q1
+
+0 q1
+
+1 1 q2
+
+0 q3
+0, 1
+
+F : {q2}
+
+Qual a linguagem que este aut^omato reconhece? L(M1) = A; A = {w |w cont´em pelo menos um 1 e um nu´mero par de 0s segue o u´ltimo 1}
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+39 / 96
+
+M2
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente: Q   q0 F L(M2)
+
+0 q1
+
+1
+1 q2
+0
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+40 / 96
+
+M2
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente: Q: {q1, q2}   q0 F L(M2)
+
+0 q1
+
+1
+1 q2
+0
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+40 / 96
+
+M2
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente: Q: {q1, q2} : {0, 1}  q0 F L(M2)
+
+0 q1
+
+1
+1 q2
+0
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+40 / 96
+
+M2
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente:
+Q: {q1, q2} : {0, 1}
+01 : q1 q1 q2
+q2 q1 q2 q0 F
+L(M2)
+
+0 q1
+
+1
+1 q2
+0
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+40 / 96
+
+M2
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente:
+Q: {q1, q2} : {0, 1}
+01 : q1 q1 q2
+q2 q1 q2 q0: q1 F
+L(M2)
+
+0 q1
+
+1
+1 q2
+0
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+40 / 96
+
+M2
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente:
+Q: {q1, q2} : {0, 1}
+01 : q1 q1 q2
+q2 q1 q2 q0: q1 F : {q2} L(M2)
+
+0 q1
+
+1
+1 q2
+0
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+40 / 96
+
+M2
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente:
+
+Q: {q1, q2}
+: {0, 1}
+01 : q1 q1 q2
+q2 q1 q2 q0: q1
+
+0 q1
+
+1
+1 q2
+0
+
+F : {q2}
+
+L(M2): A = {w |w termina com um 1}
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+40 / 96
+
+M3
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente: Q   q0 F L(M3)
+
+0 q1
+
+1
+1 q2
+0
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+41 / 96
+
+M3
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente: Q: {q1, q2}   q0 F L(M3)
+
+0 q1
+
+1
+1 q2
+0
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+41 / 96
+
+M3
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente: Q: {q1, q2} : {0, 1}  q0 F L(M3)
+
+0 q1
+
+1
+1 q2
+0
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+41 / 96
+
+M3
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente:
+Q: {q1, q2} : {0, 1}
+01 : q1 q1 q2
+q2 q1 q2 q0 F
+L(M3)
+
+0 q1
+
+1
+1 q2
+0
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+41 / 96
+
+M3
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente:
+Q: {q1, q2} : {0, 1}
+01 : q1 q1 q2
+q2 q1 q2 q0: q1 F
+L(M3)
+
+0 q1
+
+1
+1 q2
+0
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+41 / 96
+
+M3
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente:
+Q: {q1, q2} : {0, 1}
+01 : q1 q1 q2
+q2 q1 q2 q0: q1 F : {q1} L(M3)
+
+0 q1
+
+1
+1 q2
+0
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+41 / 96
+
+M3
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente:
+
+Q: {q1, q2}
+: {0, 1}
+01 : q1 q1 q2
+q2 q1 q2 q0: q1
+
+0 q1
+
+1
+1 q2
+0
+
+F : {q1}
+
+L(M3): A = {w |w ´e a cadeia vazia  ou termina com um 0}
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+41 / 96
+
+M4
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente: Q   q0 F L(M4)
+
+a
+
+sb
+
+b
+
+q1 a v1
+
+ba b b aa
+
+q2
+
+v2
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+42 / 96
+
+M4
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente: Q: {s, q1, v1, q2, v2}   q0 F L(M4)
+
+a
+
+sb
+
+b
+
+q1 a v1
+
+ba b b aa
+
+q2
+
+v2
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+42 / 96
+
+M4
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente: Q: {s, q1, v1, q2, v2} : {a, b}  q0 F L(M4)
+
+a
+
+sb
+
+b
+
+q1 a v1
+
+ba b b aa
+
+q2
+
+v2
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+42 / 96
+
+M4
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente:
+
+Q: {s, q1, v1, q2, v2}
+
+: {a, b}
+
+ab
+
+s q1 v1
+
+:
+
+q1 v1
+
+q1 v2
+
+q2 v1
+
+q2 q1 q2
+
+v2 v2 v1
+
+q0
+
+F
+
+L(M4)
+
+a
+
+sb
+
+b
+
+q1 a v1
+
+ba b b aa
+
+q2
+
+v2
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+42 / 96
+
+M4
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente:
+
+Q: {s, q1, v1, q2, v2}
+
+: {a, b}
+
+ab
+
+s q1 v1
+
+:
+
+q1 v1
+
+q1 v2
+
+q2 v1
+
+q2 q1 q2
+
+v2 v2 v1
+
+q0: s
+
+F
+
+L(M4)
+
+a
+
+sb
+
+b
+
+q1 a v1
+
+ba b b aa
+
+q2
+
+v2
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+42 / 96
+
+M4
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente:
+
+Q: {s, q1, v1, q2, v2}
+
+: {a, b}
+
+ab
+
+s q1 v1
+
+:
+
+q1 v1
+
+q1 v2
+
+q2 v1
+
+q2 q1 q2
+
+v2 v2 v1
+
+q0: s
+
+F : {q1, v1}
+
+L(M4)
+
+a
+
+sb
+
+b
+
+q1 a v1
+
+ba b b aa
+
+q2
+
+v2
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+42 / 96
+
+M4
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente:
+
+Q: {s, q1, v1, q2, v2}
+
+: {a, b}
+
+ab
+
+s q1 v1
+
+:
+
+q1 v1
+
+q1 v2
+
+q2 v1
+
+q2 q1 q2
+
+v2 v2 v1 q0: s
+
+a
+
+sb
+
+b
+
+q1 a v1
+
+ba b b aa
+
+q2
+
+v2
+
+F : {q1, v1}
+
+L(M4): A = {w |w ´e a cadeia que come¸ca e termina com o mesmo s´imbolo}
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+42 / 96
+
+M5
+Formalmente: Q   q0 F L(M5)
+
+Aut^omatos Finitos DFA & NFA
+
+0
+
+q1
+
+1
+
+0, RESET 1
+
+2, RESET
+
+0 2
+
+q0
+
+2
+
+q2
+
+1, RESET
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+43 / 96
+
+M5
+
+Aut^omatos Finitos DFA & NFA
+
+0
+
+q1
+
+1
+
+Formalmente: Q: {q0, q1, q2}
+
+0, RESET q0
+
+1
+2, RESET 2
+
+0 2
+q2
+
+
+
+
+
+1, RESET
+
+q0 F
+
+L(M5)
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+43 / 96
+
+M5
+
+Aut^omatos Finitos DFA & NFA
+
+0
+
+q1
+
+1
+
+Formalmente:
+
+0, RESET 1
+
+0
+
+Q: {q0, q1, q2}
+
+q0
+
+2, RESET 2
+
+2 q2
+
+: { RESET , 0, 1, 2}
+
+
+
+1, RESET
+
+q0
+
+F
+
+L(M5)
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+43 / 96
+
+M5
+
+Aut^omatos Finitos DFA & NFA
+
+0
+
+q1
+
+1
+
+Formalmente:
+
+0, RESET 1
+
+0
+
+Q: {q0, q1, q2}
+
+q0
+
+2, RESET 2
+
+2 q2
+
+: { RESET , 0, 1, 2}
+
+RESET 0 1 2
+
+1, RESET
+
+:
+
+q0 q1
+
+q0 q0
+
+q0 q1 q2 q1 q2 q0
+
+q2
+
+q0
+
+q2 q0 q1
+
+q0
+
+F
+
+L(M5)
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+43 / 96
+
+M5
+
+Aut^omatos Finitos DFA & NFA
+
+0
+
+q1
+
+1
+
+Formalmente:
+
+0, RESET 1
+
+0
+
+Q: {q0, q1, q2}
+
+q0
+
+2, RESET 2
+
+2 q2
+
+: { RESET , 0, 1, 2}
+
+RESET 0 1 2
+
+1, RESET
+
+:
+
+q0 q1
+
+q0 q0
+
+q2
+
+q0
+
+q0: q0
+
+q0 q1 q2 q1 q2 q0 q2 q0 q1
+
+F
+
+L(M5)
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+43 / 96
+
+M5
+
+Aut^omatos Finitos DFA & NFA
+
+0
+
+q1
+
+1
+
+Formalmente:
+
+0, RESET 1
+
+0
+
+Q: {q0, q1, q2}
+
+q0
+
+2, RESET 2
+
+2 q2
+
+: { RESET , 0, 1, 2}
+
+:
+
+q0 q1
+
+q2
+
+q0: q0
+
+RESET
+q0 q0 q0
+
+012
+q0 q1 q2 q1 q2 q0 q2 q0 q1
+
+1, RESET
+
+F : {q0}
+
+L(M5)
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+43 / 96
+
+M5
+
+Aut^omatos Finitos DFA & NFA 0
+
+q1
+
+1
+
+Formalmente:
+
+0, RESET 1
+
+0
+
+Q: {q0, q1, q2}
+
+q0
+
+2, RESET 2
+
+2 q2
+
+: { RESET , 0, 1, 2}
+
+:
+
+q0 q1
+
+q2
+
+q0: q0
+
+RESET
+q0 q0 q0
+
+012
+q0 q1 q2 q1 q2 q0 q2 q0 q1
+
+1, RESET
+
+F : {q0}
+
+L(M5): A = {w |w ´e a cadeia vazia ou a soma dos valores apo´s o u´ltimo RESET ´e 0 mo´dulo 3}
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+43 / 96
+
+M6
+
+Aut^omatos Finitos DFA & NFA
+
+Formalmente:
+Q: {s, qa, qb, f } : {a, b}
+s qa qb f : a qa f qb f
+b qb qa f f q0: s F : {f }
+L(M6)
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+44 / 96
+
+M6
+
+Aut^omatos Finitos DFA & NFA
+
+s
+
+Formalmente:
+
+b
+
+Q: {s, qa, qb, f }
+
+b
+
+a
+
+a
+
+: {a, b}
+s qa qb f : a qa f qb f
+b qb qa f f
+
+qa a
+f
+
+qb b
+
+q0: s
+
+F : {f }
+
+a, b
+
+L(M6)
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+44 / 96
+
+M6
+
+Aut^omatos Finitos DFA & NFA
+
+s
+
+Formalmente:
+
+b
+
+Q: {s, qa, qb, f }
+
+b
+
+a
+
+a
+
+: {a, b}
+s qa qb f : a qa f qb f
+b qb qa f f
+
+qa a
+f
+
+qb b
+
+q0: s F : {f }
+
+a, b
+
+L(M6): A = {w |w ´e a cadeia n~ao vazia na qual o s´imbolo de in´icio aparece no m´inimo uma segunda vez}
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+44 / 96
+
+Aut^omatos Finitos DFA & NFA
+Simulando um algoritmo para DFA
+Entrada: : Uma cadeia x terminada por EOF; um DFA D com estado inicial s0, e estados de aceita¸c~ao F , representando pelas transi¸co~es move
+Sa´ida: : "Sim" se D aceita x; "Na~o" caso contr´ario. Algoritmo DFA(x,D) c  nextChar() enquanto c =eof fa¸ca s  move(s, c) c  nextChar() se s  F ent~ao retorne "Sim" sen~ao retorne "N~ao"
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+45 / 96
+
+Aut^omatos Finitos DFA & NFA
+Defini¸c~ao Formal de um AFN
+
+Um AFN ´e definido tal qual um AFD, a diferen¸ca est´a na fun¸c~ao de rela¸c~ao:
+Seja N = {Q, , , q0, F } um aut^omato finito n~ao determin´istico: Q representa o conjunto de estados do aut^omato.  representa o alfabeto que o aut^omato aceita.  a fun¸c~ao de rela¸ca~o para o aut^omato, neste caso esta fun¸c~ao aceita  como uma transi¸c~ao e  como um estado de destino, al´em disto, uma transi¸c~ao remete a um conjunto de estados e n~ao mais a um estado.  :  × Q  P(Q), onde P(Q) ´e chamado de conjunto de partes de Q. q0 o estado inicial do aut^omato. F o conjunto de estados de aceita¸c~ao.
+Podemos reparar nesta defini¸c~ao formal que o AFD ´e um caso particular do AFN, basta fazer qualquer transi¸c~ao  para um estado .
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+46 / 96
+
+Aut^omatos Finitos DFA & NFA
+Exemplo da defini¸c~ao formal
+
+Vamos considerar a m´aquina N2 e sua defini¸c~ao formal:
+
+a, b
+
+si
+
+b
+
+qb
+
+a
+
+a,  qba.a
+
+qbaa
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+47 / 96
+
+Aut^omatos Finitos DFA & NFA
+Exemplo da defini¸c~ao formal
+
+Vamos considerar a m´aquina N2 e sua defini¸c~ao formal:
+
+a, b
+
+si
+
+b
+
+qb
+
+a
+
+a,  qba.a
+
+qbaa
+
+N2 = {{s, qb , qba.a, qbaa}, {a, b}, 2, s, {qbaa}}, onde:
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+47 / 96
+
+Aut^omatos Finitos DFA & NFA
+Exemplo da defini¸c~ao formal
+
+Vamos considerar a m´aquina N2 e sua defini¸c~ao formal:
+
+a, b
+
+si
+
+b
+
+qb
+
+a
+
+a,  qba.a
+
+qbaa
+
+N2 = {{s, qb , qba.a, qbaa}, {a, b}, 2, s, {qbaa}}, onde:
+
+2
+
+a
+
+b
+
+
+
+s
+
+{s} {s, qb} 
+
+qb {qba.a}
+
+
+
+
+
+qba.a {qbaa}
+
+
+
+{qbaa }
+
+qbaa
+
+
+
+
+
+
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+47 / 96
+
+Aut^omatos Finitos DFA & NFA
+Outro exemplo de AFN
+
+Seja o AFN N3 apresentado abaixo:
+
+a q2
+
+q1
+
+
+
+b a
+
+a, b
+
+q3
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+48 / 96
+
+Aut^omatos Finitos DFA & NFA
+Outro exemplo de AFN
+
+Seja o AFN N3 apresentado abaixo:
+
+a q2
+
+q1
+
+
+
+b a
+
+a, b
+
+q3
+
+N3 = {{q1, q2, q3}, {a, b}, 3, q1, {q1}}, onde:
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+48 / 96
+
+Aut^omatos Finitos DFA & NFA
+Outro exemplo de AFN
+
+Seja o AFN N3 apresentado abaixo:
+
+a q2
+
+q1
+
+
+
+b a
+
+a, b
+
+q3
+
+N3 = {{q1, q2, q3}, {a, b}, 3, q1, {q1}}, onde:
+
+3
+
+a
+
+b
+
+
+
+q1
+
+
+
+{q2} {q3}
+
+q2 {q2, q3} {q3} 
+
+q3 {q1}
+
+
+
+
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+48 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Equival^encia entre AFNs e AFDs
+AFNs e AFDs reconhecem a mesma classe de linguagem. A vantagem ´e que escrever um AFN para uma linguagem `as vezes ´e mais simples. Duas m´aquinas s~ao equivalentes se elas reconhecem a mesma linguagem. Cada AFN possui um AFD equivalente.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+49 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Teorema de Equival^encia AFN e AFD
+
+Teorema Todo aut^omato finito n~ao determin´istico possui um aut^omato finito determin´istico equivalente.
+Para a demonstra¸c~ao: 1 Q ´e o conjunto de estados do AFN que podem ser atingidos por transi¸c~oes. 2  ´e o mesmo. 3  indica uma transi¸c~ao de um estado que representa um conjunto de estados do AFN para outro, considerando-se, tamb´em, as . 4 q0 ´e o conjunto {q0AFN }. 5 O conjunto de estados de aceita¸c~ao ´e a cole¸c~ao de conjunto de estados do AFN que possui um estado de aceita¸c~ao do AFN.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+50 / 96
+
+Demonstra¸c~ao
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+
+Seja N = {Q, , , q0, F } o AFN que reconhece alguma linguagem A. Constru´imos um AFD M = {Q, , , q0 , F } que reconhece A.
+1 Q = P(Q).
+Todo estado de M ´e um conjunto de estados de N. De forma que cada elemento de Q represente um conjunto de estados simult^aneos
+de Q no qual a m´aquina N pode se encontrar.
+
+2   .
+
+3 Para R  Q e a  , seja (R, a) = {q  Q|q  E ((r , a)) para
+
+algum r  R}.
+
+Sendo: E (R) = {q|q pode ser atingido a partir de R viajando-se ao
+
+longo de 0 ou mais setas }
+
+
+
+
+
+(R, a) = E  (r , a).
+
+r R
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+51 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+...continuando a Demonstra¸c~ao
+4 q0 = E (q0) O estado inicial de M ´e o conjunto com o estado inicial de N e os estados ating´iveis de N por transi¸c~oes .
+5 F  = {R  Q|R cont´em um estado de aceita¸c~ao de N}. A m´aquina M aceita se um dos poss´iveis estados de N que a m´aquina pudesse estar ´e um estado de aceita¸c~ao.
+A constru¸c~ao de M funciona corretamente. Em todo passo na computa¸c~ao de M sobre uma entrada, ela claramente entra num estado que corresponde ao subconjunto de estados nos quais N poderia estar nesse ponto.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+52 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+Considere o seguinte AFN N3 que usamos:
+
+q1
+
+
+
+i
+
+b
+
+a
+
+a q2
+
+a, b
+
+q3
+
+Vamos construir um AFD que simule este AFN.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+53 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+1 Q: S~ao 3 estados em Q, logo teremos 23 estados em Q:
+Q = {, {q1}, {q2}, {q3}, {q1, q2}, {q1, q3}, {q2, q3}, {q1, q2, q3}}
+
+
+
+q1
+
+q2
+
+q12
+
+q3
+
+q13
+
+q23
+
+q123
+
+Todos estados que cont´em q1 pertencem a F 
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+54 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+Precisamos calcular a fun¸c~ao de transforma¸c~ao:
+
+ q1
+
+q2
+
+q3
+
+a  {q2, q3} {q1}
+
+b {q2} {q3}
+
+
+
+ {q3}
+
+
+
+
+
+  {q1} {q2} {q3} {q1, q2} {q1, q3} {q2, q3} {q1, q2, q3} a b
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+55 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+Precisamos calcular a fun¸ca~o de transforma¸c~ao:
+
+ q1
+
+q2
+
+q3
+
+a  {q2, q3} {q1}
+
+b {q2} {q3}
+
+
+
+ {q3}
+
+
+
+
+
+  {q1} {q2} {q3} {q1, q2} {q1, q3} {q2, q3} {q1, q2, q3} a
+b
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+55 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+Precisamos calcular a fun¸c~ao de transforma¸c~ao:
+
+ q1
+
+q2
+
+q3
+
+a  {q2, q3} {q1}
+
+b {q2} {q3}
+
+
+
+ {q3}
+
+
+
+
+
+  {q1} {q2} {q3} {q1, q2} {q1, q3} {q2, q3} {q1, q2, q3} a 
+b
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+55 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+Precisamos calcular a fun¸c~ao de transforma¸c~ao:
+
+ q1
+
+q2
+
+q3
+
+a  {q2, q3} {q1}
+
+b {q2} {q3}
+
+
+
+ {q3}
+
+
+
+
+
+  {q1} {q2} {q3} {q1, q2} {q1, q3} {q2, q3} {q1, q2, q3} a   {q2, q3} b
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+55 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+Precisamos calcular a fun¸c~ao de transforma¸c~ao:
+
+ q1
+
+q2
+
+q3
+
+a  {q2, q3} {q1}
+
+b {q2} {q3}
+
+
+
+ {q3}
+
+
+
+
+
+  {q1} {q2}
+
+{q3} {q1, q2} {q1, q3} {q2, q3} {q1, q2, q3}
+
+a   {q2, q3} {q1, q3}
+
+b
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+55 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+Precisamos calcular a fun¸c~ao de transforma¸c~ao:
+
+ q1
+
+q2
+
+q3
+
+a  {q2, q3} {q1}
+
+b {q2} {q3}
+
+
+
+ {q3}
+
+
+
+
+
+  {q1} {q2}
+
+{q3} {q1, q2} {q1, q3} {q2, q3} {q1, q2, q3}
+
+a   {q2, q3} {q1, q3} {q2, q3}
+
+b
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+55 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+Precisamos calcular a fun¸c~ao de transforma¸c~ao:
+
+ q1
+
+q2
+
+q3
+
+a  {q2, q3} {q1}
+
+b {q2} {q3}
+
+
+
+ {q3}
+
+
+
+
+
+  {q1} {q2}
+
+{q3} {q1, q2} {q1, q3} {q2, q3} {q1, q2, q3}
+
+a   {q2, q3} {q1, q3} {q2, q3} {q1, q3}
+
+b
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+55 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+Precisamos calcular a fun¸ca~o de transforma¸c~ao:
+
+ q1
+
+q2
+
+q3
+
+a  {q2, q3} {q1}
+
+b {q2} {q3}
+
+
+
+ {q3}
+
+
+
+
+
+  {q1} {q2}
+
+{q3} {q1, q2} {q1, q3} {q2, q3} {q1, q2, q3}
+
+a
+
+
+
+{q2, q3} {q1, q3} {q2, q3} {q1, q3} {q1, q2, q3}
+
+b
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+55 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+Precisamos calcular a fun¸ca~o de transforma¸c~ao:
+
+ q1
+
+q2
+
+q3
+
+a  {q2, q3} {q1}
+
+b {q2} {q3}
+
+
+
+ {q3}
+
+
+
+
+
+  {q1} {q2}
+
+{q3} {q1, q2} {q1, q3} {q2, q3} {q1, q2, q3}
+
+a
+
+
+
+{q2, q3} {q1, q3} {q2, q3} {q1, q3} {q1, q2, q3} {q1, q2, q3}
+
+b
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+55 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+Precisamos calcular a fun¸c~ao de transforma¸c~ao:
+
+ q1
+
+q2
+
+q3
+
+a  {q2, q3} {q1}
+
+b {q2} {q3}
+
+
+
+ {q3}
+
+
+
+
+
+  {q1} {q2}
+
+{q3} {q1, q2} {q1, q3} {q2, q3} {q1, q2, q3}
+
+a
+
+
+
+{q2, q3} {q1, q3} {q2, q3} {q1, q3} {q1, q2, q3} {q1, q2, q3}
+
+b
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+55 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+Precisamos calcular a fun¸ca~o de transforma¸c~ao:
+
+ q1
+
+q2
+
+q3
+
+a  {q2, q3} {q1}
+
+b {q2} {q3}
+
+
+
+ {q3}
+
+
+
+
+
+  {q1} {q2}
+
+{q3} {q1, q2} {q1, q3} {q2, q3} {q1, q2, q3}
+
+a
+
+
+
+{q2, q3} {q1, q3} {q2, q3} {q1, q3} {q1, q2, q3} {q1, q2, q3}
+
+b  {q2}
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+55 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+Precisamos calcular a fun¸ca~o de transforma¸c~ao:
+
+ q1
+
+q2
+
+q3
+
+a  {q2, q3} {q1}
+
+b {q2} {q3}
+
+
+
+ {q3}
+
+
+
+
+
+  {q1} {q2}
+
+{q3} {q1, q2} {q1, q3} {q2, q3} {q1, q2, q3}
+
+a
+
+
+
+{q2, q3} {q1, q3} {q2, q3} {q1, q3} {q1, q2, q3} {q1, q2, q3}
+
+b  {q2} {q3}
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+55 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+Precisamos calcular a fun¸ca~o de transforma¸c~ao:
+
+ q1
+
+q2
+
+q3
+
+a  {q2, q3} {q1}
+
+b {q2} {q3}
+
+
+
+ {q3}
+
+
+
+
+
+  {q1} {q2}
+
+{q3} {q1, q2} {q1, q3} {q2, q3} {q1, q2, q3}
+
+a
+
+
+
+{q2, q3} {q1, q3} {q2, q3} {q1, q3} {q1, q2, q3} {q1, q2, q3}
+
+b  {q2} {q3}
+
+
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+55 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+Precisamos calcular a fun¸c~ao de transforma¸c~ao:
+
+ q1
+
+q2
+
+q3
+
+a  {q2, q3} {q1}
+
+b {q2} {q3}
+
+
+
+ {q3}
+
+
+
+
+
+  {q1} {q2}
+
+{q3} {q1, q2} {q1, q3} {q2, q3} {q1, q2, q3}
+
+a
+
+
+
+{q2, q3} {q1, q3} {q2, q3} {q1, q3} {q1, q2, q3} {q1, q2, q3}
+
+b  {q2} {q3}
+
+
+
+{q2, q3}
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+55 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+Precisamos calcular a fun¸ca~o de transforma¸c~ao:
+
+ q1
+
+q2
+
+q3
+
+a  {q2, q3} {q1}
+
+b {q2} {q3}
+
+
+
+ {q3}
+
+
+
+
+
+  {q1} {q2}
+
+{q3} {q1, q2} {q1, q3} {q2, q3} {q1, q2, q3}
+
+a
+
+
+
+{q2, q3} {q1, q3} {q2, q3} {q1, q3} {q1, q2, q3} {q1, q2, q3}
+
+b  {q2} {q3}
+
+
+
+{q2, q3} {q2}
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+55 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+Precisamos calcular a fun¸ca~o de transforma¸c~ao:
+
+ q1
+
+q2
+
+q3
+
+a  {q2, q3} {q1}
+
+b {q2} {q3}
+
+
+
+ {q3}
+
+
+
+
+
+  {q1} {q2}
+
+{q3} {q1, q2} {q1, q3} {q2, q3} {q1, q2, q3}
+
+a
+
+
+
+{q2, q3} {q1, q3} {q2, q3} {q1, q3} {q1, q2, q3} {q1, q2, q3}
+
+b  {q2} {q3}
+
+
+
+{q2, q3} {q2}
+
+{q3 }
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+55 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+Precisamos calcular a fun¸ca~o de transforma¸c~ao:
+
+ q1
+
+q2
+
+q3
+
+a  {q2, q3} {q1}
+
+b {q2} {q3}
+
+
+
+ {q3}
+
+
+
+
+
+  {q1} {q2}
+
+{q3} {q1, q2} {q1, q3} {q2, q3} {q1, q2, q3}
+
+a
+
+
+
+{q2, q3} {q1, q3} {q2, q3} {q1, q3} {q1, q2, q3} {q1, q2, q3}
+
+b  {q2} {q3}
+
+
+
+{q2, q3} {q2}
+
+{q3 }
+
+{q2, q3}
+
+Qual o estado inicial?
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+55 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+3 : a fun¸c~ao de rela¸c~ao  × Q  Q: 4 Removendo estados inating´iveis 5 Removendo estados que n~ao levam `a aceita¸c~ao
+
+a, b
+
+
+
+a
+
+q1
+
+b
+
+q2
+
+q12
+
+b
+
+q3
+
+a
+
+b
+
+b
+
+a q13
+
+b
+
+a a, b a
+
+a
+
+q23
+
+q123
+
+b
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+56 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+3 : a fun¸c~ao de rela¸c~ao  × Q  Q: 4 Removendo estados inating´iveis 5 Removendo estados que n~ao levam `a aceita¸c~ao
+
+a, b
+
+
+
+q2
+
+b
+
+q3
+
+a
+
+b
+
+b
+
+a q13
+
+b
+
+a a
+
+a
+
+q23
+
+q123
+
+b
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+56 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Aplicando a Demonstra¸c~ao
+
+3 : a fun¸c~ao de rela¸c~ao  × Q  Q: 4 Removendo estados inating´iveis 5 Removendo estados que n~ao levam `a aceita¸c~ao
+
+q3
+
+a
+
+b
+
+b
+
+a q13
+
+b
+
+q2
+
+a a
+
+a
+
+q23
+
+q123
+
+b
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+56 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Algoritmo que simula um DFA a partir de um NFA
+
+Seja N um NFA e D um DFA equivalente a N. Onde possui os estados s0, s1, ...sn
+Cada estado de D representa uma cole¸c~ao de estados de N.
+Precisamos de fun¸c~oes que definem os estados ating´iveis por transi¸c~oes vazias a partir de um estado s em N: -closure(s)
+Vamos supor um conjunto T de estados s de N. Ent~ao precisamos, tamb´em queremos o conjunto de estados ating´iveis por transi¸c~oes vazias a partir de qualquer s  T : -closure(T)
+Vamos supor que um estado S de D ´e representado por um conjunto T de estados s de N. Uma transi¸c~ao a a partir de T pode ser representada como: move(T ,a), ent~ao uma transi¸c~ao a em S seria: -closure(move(T ,a))
+O primeiro estado em D ´e dado por: -closure(s0) Os estados de aceita¸c~ao de D s~ao aqueles que incluem pelo menos um estado de aceita¸c~ao de N.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+57 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Algoritmo para -closure(T)
+Algoritmo -closure(T) pilha stack T -closure(T) T enquanto !stack.isEmpty() fa¸ca t  stack.pop() para u  (t, ) fa¸ca -closure(T){u} stack.push(u)
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+58 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Construindo os estados de D a partir dos estados de N
+Entrada: : S0=-closure(s0) ´e o u´nico estado de D e n~ao est´a marcado. Sa´ida: : S o conjunto de estados de D
+Algoritmo Create(D) enquanto T  D n~ao marcado fa¸ca marcar T para a   fa¸ca U  -closure(move(T,a)) se U / D ent~ao D  {U}, U n~ao marcado. Definir: Dtran[T , a]  U
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+59 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Exemplo da aplica¸c~ao do algoritmo
+Vamos considerar o NFA para (a|b)abb
+
+In´icio 0 
+
+
+
+2a
+ 1
+
+
+3
+ 6
+
+
+4
+
+5
+
+b
+
+
+
+7a
+
+8b
+
+9 b 10
+
+Estado NFA Estado DFA a b
+
+{0, 1, 2, 4, 7}
+
+A
+
+BC
+
+{1, 2, 3, 4, 6, 7, 8}
+
+B
+
+BD
+
+{1, 2, 4, 5, 6, 7}
+
+C
+
+BC
+
+{1, 2, 4, 5, 6, 7, 9}
+
+D
+
+BE
+
+{1, 2, 3, 5, 6, 7, 10}
+
+E
+
+BC
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+60 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Resultado da aplica¸c~ao do algoritmo
+
+DFA equivalente para (a|b)abb
+
+b
+
+C
+
+b
+
+a
+
+b
+
+In´icio A
+
+a
+
+B
+
+b
+
+D
+
+a
+
+b
+
+E
+
+a
+
+a
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+61 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Simulando um NFA
+
+Podemos ent~ao simular um NFA (como DFA) e verificar se a cadeia ´e aceita:
+
+Entrada: Cadeia x de entrada
+
+Sa´ida: Sim se NFA aceita x, Na~o caso contr´ario.
+
+1: Algoritmo NFA(x)
+
+2: S  -closure(s0)
+
+3: c nextChar(x )
+
+4: enquanto c =eof fa¸ca
+
+5:
+
+S  -closure(move(S, c))
+
+6:
+
+c nextChar(x)
+
+7: se S  F =  ent~ao retorne "Sim" 8: sen~ao retorne "Na~o"
+
+Precisamos so´ explorar as instru¸c~oes nas linhas 2 e 5
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+62 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Detalhando o C´odigo
+S~ao duas pilhas newStates e oldStates. A instru¸ca~o S  -closure(s0) coloca os estados em oldStates Tamb´em um vetor On com uma entrada para cada estado indicando se ele j´a est´a inclu´ido em newStates A instru¸ca~o S  (mov(S,c)) pega os estados de oldStates o resultante da transi¸c~ao e coloca em newStates, sinalizando em On para n~ao repetir. Por fim transfere tudo de newStates para oldStates
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+63 / 96
+
+Aut^omatos Finitos Equival^encia AFN e AFD
+Detalhando o C´odigo
+S  -closure(s0)
+addState(s ) newStates.push(s ) On[s] = TRUE Para t move[s, ] fa¸ca if !On[t] Ent~ao addState(t)
+
+S  (mov(S,c))
+
+Para s OldStates.top() fa¸ca Para t move[s, c] fa¸ca Se !On[t] ent~ao addState(t) OldStates.pop()
+Para s newStates.top() fa¸ca newStates.pop() oldStates.push(s ) On[s]  FALSE
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+64 / 96
+
+Aut^omatos Finitos Regex p/ NFA
+Transformando Express~oes regulares em NFAs
+
+Vamos converter R em um AFN: R
+
+1 R = a para algum a  : L(R) = {a} :
+
+a
+
+N = ({q1, q2}, , , q1, {q2}) : (q1, a) = {q2}, (r , b) = |r = q1  b = a
+
+2 R = : LR = {} :
+
+N = ({q}, , , q, {q}), (r , b) =  r , b
+
+3 R = : L(R) =  :
+
+N = ({q}, , , q, ), (r , b) =  r , b
+
+4 R = R1  R2
+
+5 R = R1  R2 6 R = R1
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+65 / 96
+
+Aut^omatos Finitos Regex p/ NFA
+Transformando Express~oes regulares em NFAs
+Agora as opera¸co~es: Uni~ao : sejam A e B linguagens regulares, L = A  B ´e uma linguagem regular
+Concatena¸c~ao : Sejam A e B linguagens regulares, L = A  B ´e uma linguagem regular
+Estrela : Seja A uma linguagem regular, L = A ´e uma linguagem regular.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+66 / 96
+
+Aut^omatos Finitos Regex p/ NFA
+Opera¸c~ao de Uni~ao
+
+Sejam A e B linguagens regulares, NA um AFN que reconhece A e NB um
+
+AFN reconhece B. Vamos construir N um AFN que reconhece A  B:
+
+NA
+
+N
+
+
+
+q0
+
+NB
+
+
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+67 / 96
+
+Aut^omatos Finitos Regex p/ NFA
+Opera¸c~ao de Uni~ao
+
+Sejam A e B linguagens, NA um AFN que reconhece A e NB um AFN reconhece B. Vamos construir N um AFN que reconhece A  B:
+
+NA = {QA, , A, qA, FA}
+
+NB = {QB, , B , qB, FB}
+
+N = {Q, , , q0, F }
+
+Q = {q0}  QA  QB
+
+F = FA  FB
+
+ 
+
+A(q, a)
+
+  (q, a) =
+
+
+B(q, a) {qA, qb}
+
+ 
+
+
+
+q  QA q  QB q = q0  a =  q = q0  a = 
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+68 / 96
+
+Aut^omatos Finitos Regex p/ NFA
+Opera¸c~ao de Concatena¸c~ao
+
+Sejam A e B linguagens regulares, NA um AFN que reconhece A e NB um AFN reconhece B. Vamos construir N um AFN que reconhece A  B:
+
+NA
+
+NB
+
+N
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+ 
+L´exica
+
+4 de setembro de 2025
+
+69 / 96
+
+Aut^omatos Finitos Regex p/ NFA
+Opera¸c~ao de Concatena¸c~ao
+
+Sejam A e B linguagens regulares, NA um AFN que reconhece A e NB um AFN reconhece B. Vamos construir N um AFN que reconhece A  B:
+
+NA = {QA, , A, qA, FA}
+
+NB = {QB, , B , qB, FB}
+
+N = {Q, , , qA, FB}
+
+Q = QA  QB
+
+ 
+
+A(q, a)
+
+  (q, a) =
+
+
+A(q, a) A(q, a)  {qB}
+
+ 
+
+B(q, a)
+
+q  QA  q / FA q  Fa  a =  q  Fa  a =  q  QB
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+70 / 96
+
+Aut^omatos Finitos Regex p/ NFA
+Opera¸c~ao Estrela
+Seja A linguagem regular, NA um AFN que reconhece A. Vamos construir N um AFN que reconhece A:
+NA
+
+N
+ 
+
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+71 / 96
+
+Aut^omatos Finitos Regex p/ NFA
+Opera¸c~ao Estrela
+
+Seja A linguagem regular, NA um AFN que reconhece A. Vamos construir N um AFN que reconhece A:
+
+NA = {QA, , A, qA, FA}
+
+N = {Q, , , q0, F }
+
+Q = {q0}  QA
+
+F = {q0}  FA
+
+ 
+
+A(q, a)
+
+   
+
+A(q, a)
+
+(q, a) = A(q, a)  {qA}
+
+  
+
+{qA}
+
+ 
+
+
+
+q  QA  q / FA q  Fa  a =  q  Fa  a =  q = q0  a =  q = q0  a = 
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+72 / 96
+
+Exemplos
+
+Aut^omatos Finitos Regex p/ NFA
+
+a b ab ab  a
+(ab  a)
+
+
+a
+
+b
+
+a
+
+
+
+b
+
+
+
+a
+
+
+
+b
+
+
+
+a
+
+
+
+
+
+a
+
+
+
+b
+
+
+
+a
+
+
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+73 / 96
+
+Aut^omatos Finitos Analisador Gerado
+Estrutura de um Analisador Gerado
+Os componentes do analisador s~ao: Uma tabela de transi¸c~ao para o aut^omato As fun¸co~es constru´idas como apoio `as a¸co~es do analisador no co´digo LEX. As a¸co~es para o co´digo de entrada. S~ao fragmentos de co´digos que ser~ao chamados em tempo apropriado.
+Primeiro s~ao convertidas as expresso~es regulares em NFAs. A escolha da express~ao adequada ´e feita pelo crit´erio j´a visto: maior prefixo ou quem vem primeiro, se for do mesmo tamanho.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+74 / 96
+
+Aut^omatos Finitos Analisador Gerado
+Estrutura de um Analisador Gerado
+
+Lexemas
+
+lexemeBegin
+
+Input Buffer forward
+
+Simulador de Auto^matos
+
+Programa Compilador
+
+Lex
+
+Lex
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+Tabela de Transic¸o~es
+Ac¸o~es
+
+4 de setembro de 2025
+
+75 / 96
+
+Aut^omatos Finitos Padra~o definido
+Padr~ao definido baseado em AFNs
+
+Vamos considerar as seguintes expresso~es regulares como padr~oes
+
+para determinada linguagem:
+
+a
+
+{ac¸a~o A1 para padra~o p1}
+
+abb {ac¸a~o A2 para padr~ao p2}
+
+a*b+ {ac¸a~o A3 para padra~o p3}
+
+AFNs para as expresso~es
+
+In´icio 1 a 2
+
+In´icio 3 a 4 b 5 b 6
+
+a
+
+b
+
+In´icio 7 b 8
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+76 / 96
+
+Aut^omatos Finitos Padra~o definido
+Padr~ao definido baseado em AFNs
+
+Um u´nico AFN para as expresso~es
+
+1a 2
+
+
+
+In´icio
+
+0
+
+ 
+
+3a 4b 5b 6
+
+a
+
+b
+
+7b 8
+
+AFD Constru´ido pela uni~ao dos estados
+
+b
+
+a
+
+a 2, 4, 7
+
+a
+
+7
+
+a In´icio 0, 1, 3, 7 b
+
+b
+a*b+ 8
+b
+
+a*b+ 5, 8
+a b
+abb 6, 8 a
+
+b
+
+a
+
+* nada
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+77 / 96
+
+Otimiza¸c~ao AFD direto de Regex
+Otimiza¸c~ao nos aut^omatos
+Alguns algoritmos otimizam a constru¸c~ao do AFD usado para definir o padr~ao encontrado:
+1 Construir um AFD diretamente a partir da express~ao regular, sem construir os AFNs intermedi´arios.
+2 Combinar estados que seguem um mesmo futuro (Minimizar o AFD). Para in´icio precisamos identificar os estados que s~ao considerados importantes Um estado ´e importante se n~ao houver transi¸co~es em cadeia vazia saindo dele. O algoritmo que define o conjunto de estados: -closure(move(T ,a)) somente usa os estados importantes.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+78 / 96
+
+Otimiza¸ca~o AFD direto de Regex
+Estados Importantes
+Ao construir o AFN com base nas expresso~es regulares. Os estados importantes s~ao aquele introduzidos como estados inicial de cada express~ao regular. Cada estado importante corresponde a um particular operando em uma express~ao regular. Como o estado de aceita¸c~ao ´e importante, para ficar dentro das regras costuma-se acrescentar um marcador # como final da express~ao: (r )#. Exemplo (a|b)abb  (a|b)abb#. Por fim os estados importantes representam estados que "pegam" s´imbolos do alfabeto.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+79 / 96
+
+Otimiza¸c~ao AFD direto de Regex
+Exemplo de estados Importantes
+
+Vamos considerar o NFA para (a|b)abb onde os estados importantes s~ao numerados e os demais marcados por letras.
+
+In´icio
+
+
+
+A
+
+
+
+1a C
+
+
+B 
+
+ 
+E 
+
+2b D 
+
+3a
+
+4b
+
+5b
+
+#
+
+6
+
+F
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+80 / 96
+
+A´rvore Sint´atica
+
+Otimiza¸c~ao AFD direto de Regex
+
+E´ u´til construir a a´rvore sint´atica para a express~ao regular, onde as folhas s~ao operandos e os no´s internos s~ao os operadores: concatena¸c~ao (); uni~ao (|); e estrela ().
+
+
+
+
+
+# 6
+
+
+
+b 5
+
+
+
+b 4
+
+
+
+a 3
+
+|
+
+ab 12
+A´rvore sint´atica para (a|b)abb#
+
+Observe que a posi¸c~ao numerada na folha corresponde aos estados importantes no AFN
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+81 / 96
+
+Otimiza¸c~ao AFD direto de Regex
+Construindo AFD direto
+Para construir o AFD direto precisaremos definir os seguintes grupos de estados:
+1 nullable(n) retorna verdade para o n´o n da ´arvore sint´atica se para o n´o houver  na sua linguagem.
+2 firstpos(n) ´e o conjunto de posi¸co~es da sub-´arvore com raiz em n que corresponde ao primeiro s´imblolo de pelo menos uma cadeia da linguagem da subexpress~ao com raiz em n.
+3 lastpos(n) ´e o conjunto de posi¸co~es da sub-´arvore com raiz em n que corresponte ao u´ltimo s´imbolo de pelo menos uma das cadeias da linguagem subexpress~ao com raiz em n.
+4 followpos(p), para a posi¸c~ao p, ´e o conjunto de posi¸c~oes q na sintaxe completa de forma que em uma cadeia x = a1a2 · · · an  L((r )#) podemos coincidir p com ai e q com ai+1.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+82 / 96
+
+Otimiza¸ca~o AFD direto de Regex
+Computando nullable(n), firstpos(n) e lastpos(n)
+
+N´o n Uma folha  Uma folha de posi¸c~ao i
+Um no´ |: n = c1|c2 Um no´ : n = c1c2
+um no´ : n = c1
+
+nullable(n) true false
+nullable(c1)  nullabel(c2) nullable(c1)  nullabel(c2)
+true
+
+firstpos(n)  {i }
+firstpos(c1)  firstpos(c2)
+if (nullable(c1 ) firstpos(c1)  firstpos(c2)
+else firstpos(c1) firstpos(c1)
+
+Para lastpos(n) a regra ´e a mesma de firstpos(n) trocando-se os filhos.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+83 / 96
+
+Otimiza¸c~ao AFD direto de Regex
+firstpos(n) e lastpos(n) para os n´os da ´arvore sint´atica
+
+{1,2,3}{6}
+
+{1,2,3}{5} {6}#{6}
+
+{1,2,3}{4}
+
+{5}b{5}
+
+{1,2,3}{3} {4}b{4}
+
+{1,2}{1,2}
+
+{3}a{3}
+
+{1,2}|{1,2}
+
+{1}a{1} {2}b{2}
+A´rvore sint´atica para (a|b)abb#
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+84 / 96
+
+Otimiza¸ca~o AFD direto de Regex
+Computando followpos(n)
+A fun¸c~ao followpos(n) indica a pro´xima posi¸c~ao a seguir a posi¸c~ao atual. S~ao duas op¸c~oes:
+1 Se n ´e um n´o de concatena¸c~ao () com filhos esquerdo: c1 e direito c2, ent~ao para cada posi¸c~ao i em lastpos(c1), marca-se todas posi¸co~es em firstpos(c2) como followpos(i)
+2 Se n ´e um n´o estrela () com i em lastpos(n) ent~ao marca-se todas posi¸c~oes em firstpos(n) como followpos(i)
+Para o nosso exemplo:
+
+N´o n 1 2 3 4 5 6
+
+followpos(n) {1,2,3} {1,2,3} {4} {5} {6} 
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+85 / 96
+
+Otimiza¸c~ao AFD direto de Regex
+Um AFN para followpos()
+A partir da tabela followpos(n) podemos construir um grafo orientado indicando qual posi¸ca~o segue qual posi¸c~ao:
+
+1
+
+3
+
+4
+
+5
+
+6
+
+2
+
+Praticamente temos um AFN sem as transi¸c~oes .
+Seria um AFN se:
+Torna-se todos os estado em firstpos(raiz) como estados iniciais Cada arco de i a j dado pelo s´imbolo na posi¸c~ao i. A posi¸c~ao com o s´imbolo # o u´nico estado de aceita¸c~ao.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+86 / 96
+
+Otimiza¸c~ao AFD direto de Regex
+Convertendo uma Express~ao Regular em um AFD
+Entrada: Uma express~ao regular r Sa´ida: Um AFD D que reconhece L(r )
+Algoritmo AFD(r ) 1. Construir a a´rvore sint´atica T para a express~ao regular (r )# 2. Computar nullable(), firstpos(), lastpos() e followpos() para T . 3. Considerando o estado inicial d0 de D como o conjunto firstpos(raiz(T )), construir D: 4. Colocar d0 em uma fila Q 5. enquanto n~ao vazia(Q) fa¸ca
+5.1 s  Q.pop() 5.2 para cada a   fa¸ca
+5.2.1 u novo estado 5.2.2 u  u  followpos(p) para todo p  s|p  a 5.2.3 se u / D ent~ao
+5.2.3.1 D  {u} 5.2.3.2 Q.push(u) 5.2.4 Dtran(s, a)  u 6. retorne D
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+87 / 96
+
+Otimiza¸c~ao AFD direto de Regex
+Convertendo uma Express~ao Regular em um AFD
+
+b
+
+In´icio 123
+
+a
+
+b
+
+a
+
+1234
+
+b
+
+1235
+
+b
+
+1236
+
+a
+
+a
+
+Um AFD para a express~ao regular (a|b)abb
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+88 / 96
+
+Otimiza¸ca~o Minimizando AFD
+Minimizando o nu´mero de estados de um AFD
+Outra otimiza¸c~ao que podemos construir ´e minimizar o nu´mero de estados de um AFD. S~ao v´arios aut^omatos que podem reconhecer a mesma linguagem, para nosso exemplo vimos 2, um recente e o outro anterior, ambos repetimos no slide seguinte. Vamos dar prefer^encia a`quele que tenha um nu´mero m´inimo de estados. O objetivo aqui ´e, dado um AFD, modific´a-lo de forma a atingir um nu´mero m´inimo de estados.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+89 / 96
+
+Otimiza¸c~ao Minimizando AFD
+Minimizando o nu´mero de estados de um AFD
+
+b
+
+In´icio 123
+
+a
+
+b
+
+a
+
+1234
+
+b
+
+1235
+
+b
+
+a
+
+a
+
+1236
+
+b
+
+C
+
+b
+
+a
+
+b
+
+In´icio A
+
+a
+
+B
+
+b
+
+D
+
+a
+
+b
+
+E
+
+a
+
+a
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+90 / 96
+
+Otimiza¸ca~o Minimizando AFD
+Minimizando o nu´mero de estados de um AFD
+
+Observando o segundo diagrama, podemos notar que os estados A e C s~ao equivalentes:
+Nenhum dos dois s~ao estados de aceita¸ca~o. Ambos estados levam a um mesmo estado. Ambos estados, em conjunto, se comportam como o estado 123 do primeiro diagrama.
+De forma equivalente, o estado B do segundo diagrama se comporta como o estado 1234 do primeiro.
+Assim como D se comporta como o estado 1235 e o estado de aceita¸c~ao E como 1236
+Podemos assumir que existe um u´nico (apesar dos nomes de estados) AFD m´inimo para qualquer linguagem. Para a linguagem L((a|b)abb) o primeiro diagrama representa o AFD m´inimo, equivalente ao segundo, com estados particionados como {AC }{B}{D}{E }
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+91 / 96
+
+Otimiza¸c~ao Minimizando AFD
+Minimizando o nu´mero de estados de um AFD
+
+Para minimizar o nu´mero de estados de um DFA, ´e preciso entender como as cadeias de entrada diferem um estado de outro.
+Uma cadeia x distingue o estado s do estado t se exatamente um estado ating´ivel a partir de s ou t, seguindo a cadeia x ´e um estado de aceita¸c~ao.
+Um estado s ´e distingu´ivel de um estado t se existe uma cadeia que os distingue.
+Por exemplo: a cadeia bb distingue os estados A e B, pois para A leva ao estado C que n~ao ´e de aceita¸c~ao de a partir de B leva ao estado E , de aceita¸c~ao.
+O algoritmo que minimiza o nu´mero de estados do AFD separa os estados em grupos n~ao distingu´iveis e mesclam estes grupos como um u´nico estado.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+92 / 96
+
+Otimiza¸c~ao Minimizando AFD
+Algoritmo para minimizar o nu´mero de estados
+
+Entrada: AFD D com conjunto S de estados, alfabeto , estado de in´icio s0 e conjunto de estados de aceita¸ca~o F
+Sa´ida: AFD D que aceita a mesma linguagem de D com o menor nu´mero de estados poss´iveis. Algoritmo Minimizar(D) 1. Iniciar com uma parti¸c~ao inicial novo com dois grupos: F e S - F . 2. Repita 2.1   novo 2.2 Para cada grupo G em  fa¸ca 2.2.1 Particione G em subgrupos de forma que dois estados s e t estejam no mesmo subgrupo se e somente se para todos s´imbolos de entrada a os estados s e t t^em transi¸co~es em a para estados que perten¸cam a um mesmo grupo de . 2.2.2 Substituir G em novo pelos conjuntos de subgrupos formados. 3. At´e que  = novo 4. Escolha um estado em cada grupo de  como representativo do grupo. Estes estados ser~ao estados de D 5. Os estados de aceita¸ca~o de D ser~ao aqueles representativos de grupos que cont´em estados de aceita¸c~ao. 6. Seja s o estado representativo de um grupo em D (ou um estado em D), e a transi¸c~ao para o s´imbolo a no estado s atingir o estado t. Seja r o estado representativos do grupo a qual t pertence em D. Assim em D h´a a transi¸ca~o Dtran(s, a)  r .
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+93 / 96
+
+Otimiza¸c~ao Minimizando AFD
+Aplica¸c~ao do Algoritmo
+
+b
+
+C
+
+b
+
+a
+
+b
+
+In´icio A
+
+a
+
+b
+
+B
+
+D a
+
+b
+
+E
+
+a
+
+a
+
+Inicialmente  = {A, B, C , D}{E } Primeira rodada: A, B e C t^em transi¸c~oes para estados do mesmo grupo, D tem transi¸c~ao para o estado do grupo {E }. E por estar num grupo isolado n~ao muda.  = {A, B, C }{D}{E }.
+Segunda rodada B, diferente de A e C tem transi¸c~ao para o grupo do estado D:  = {A, C }{B}{D}{E }. Terceira rodada nada muda. Com A como representativos de {A, C } fica D : {A, B, D, E }
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+94 / 96
+
+Otimiza¸ca~o Minimizando AFD
+Aplica¸c~ao do Algoritmo
+
+Tabela de Transi¸c~ao:
+
+Estado a b
+
+A
+
+BA
+
+B
+
+BD
+
+D
+
+BE
+
+E
+
+BA
+
+b
+
+b
+
+a
+
+In´icio A
+
+a
+
+B
+
+b
+
+D
+
+b
+
+E
+
+a
+
+a
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+95 / 96
+
+Otimiza¸c~ao Minimizando AFD
+Aplica¸c~ao do Algoritmo em Analisador L´exico
+
+Para aplicar o algoritmo inicialmente dividimos os grupos com os estados de aceita¸c~ao que reconhecem o mesmo token
+
+AFD para os tokens: a; abb; ab+
+
+b
+
+a
+
+247 a a
+
+7
+
+a In´icio 0137 b
+
+b
+
+a*b+
+
+8
+
+b
+
+a*b+ 58
+a b
+abb 68 a
+
+b
+
+a
+
+* nada
+
+Divis~ao inicial: {0137, 7}{247}{8, 58}{68}{} Primeira rodada: {0137}{7}{247}{8}{58}{68}{} O AFD j´a ´e m´inimo.
+
+Prof. Hamilton Jos´e Brumatto (CIC - UESC)
+
+L´exica
+
+4 de setembro de 2025
+
+96 / 96
+
+

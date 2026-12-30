@@ -1,0 +1,14 @@
+@startuml
+left to right direction
+actor "Pessoa desenvolvedora" as Dev
+rectangle LexerLex {
+ usecase "Fornecer texto de entrada" as U1
+ usecase "Executar analisador léxico" as U2
+ usecase "Classificar lexemas" as U3
+ usecase "Exibir tokens e atributos" as U4
+}
+Dev --> U1
+Dev --> U2
+U2 --> U3
+U3 --> U4
+@enduml
